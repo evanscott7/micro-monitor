@@ -356,7 +356,7 @@ body.kiosk .proto-shell .stage-wrap { position: fixed; inset: 0; aspect-ratio: a
         <h3>Simulate</h3>
         <p class="note">In the real build, agents report through Claude Code hooks and Grok Bot, events come from your calendar and the to-do from the to-do app. Here you set them by hand.</p>
         <div id="simRows"></div>
-        <div class="simrow"><div class="who">Calendar<small>Outside work hours: only events within the hour. Work hours: the meeting you're in, then the next.</small></div><button class="chipbtn" id="evBtn">Event in 38 min</button><button class="chipbtn" id="meetBtn">In a meeting</button></div>
+        <div class="simrow"><div class="who">Calendar<small>Outside work hours: only events within the hour. Work hours: the next event big, the one you're in small.</small></div><button class="chipbtn" id="evBtn">Event in 38 min</button><button class="chipbtn" id="meetBtn">In a meeting</button></div>
         <div class="simrow"><div class="who">To-do<small>Order drip-line stakes</small></div><button class="chipbtn" id="todoBtn">Has a to-do</button></div>
         <div class="simrow"><div class="who">Quiet<small>Auto turns on an hour before bed. Drag the time past 9:30 PM to see it.</small></div><button class="chipbtn" data-quiet="auto">Auto</button><button class="chipbtn" data-quiet="on">On</button><button class="chipbtn" data-quiet="off">Off</button></div>
         <div class="scrub">
@@ -583,14 +583,16 @@ body.kiosk .proto-shell .stage-wrap { position: fixed; inset: 0; aspect-ratio: a
     const t = clockNow(S), m = t.getHours() * 60 + t.getMinutes();
     return WORK.days.includes(t.getDay()) && m >= WORK.start && m < WORK.end;
   }
-  // Which events to show. Work hours: the meeting or block you're in, then the next one today.
+  // Which event to show. Work hours: the next one today as the headline, with the meeting or block you're in
+  // riding along as `during` (shown small as "Current: …"); if nothing else is on today, the current one.
   // Otherwise: only an event starting within the hour (kept for 5 minutes after it starts).
   function calendarItems(S) {
     const t = +clockNow(S), evs = (S.events || []).filter(e => e.end > t).sort((a, b) => a.start - b.start);
     const current = evs.filter(e => e.start <= t).sort((a, b) => b.start - a.start)[0]; // latest-started if overlapping
     const next = evs.find(e => e.start > t && new Date(e.start).toDateString() === new Date(t).toDateString());
-    if (isWorkHours(S)) return [current, next].filter(Boolean);
-    if (next && next.start - t <= 60 * 6e4) return [next];
+    const withNow = (e) => current ? { ...e, during: current } : e;
+    if (isWorkHours(S)) return next ? [withNow(next)] : current ? [current] : [];
+    if (next && next.start - t <= 60 * 6e4) return [withNow(next)];
     if (current && t - current.start <= 5 * 6e4) return [current];
     return [];
   }
@@ -624,7 +626,9 @@ body.kiosk .proto-shell .stage-wrap { position: fixed; inset: 0; aspect-ratio: a
       }
       const mins = Math.round((at - t) / 6e4), when = mins <= 60 ? `in ${mins} min` : `at ${fmt(at)} ${ampm(at)}`;
       const meta = [`${fmt(at)}–${fmt(end)} ${ampm(end)}`, it.e.where].filter(Boolean).join(' · ');
-      return { eb: `Next · ${when}`, title, sent: null, meta, short: `${title} ${when}` };
+      const cur = it.e.during, curEnd = cur && new Date(cur.end);
+      const sent = cur ? `Current: ${cleanTitle(cur.title)} · until ${fmt(curEnd)} ${ampm(curEnd)}` : null;
+      return { eb: `Next · ${when}`, title, sent, meta, short: `${title} ${when}` };
     }
     if (it.kind === 'todo') return { eb: 'One thing', title: it.td.text, sent: null, meta: `${it.td.list} · from your list`, short: it.td.text };
     return { eb: 'All clear', title: 'Nothing needs you', sent: null, meta: S.work ? 'Work mode · agents wait until later' : S.agents.length ? `${S.agents.length} agent${S.agents.length > 1 ? 's' : ''} quiet` : 'No agents running', short: 'All clear' };
