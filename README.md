@@ -18,7 +18,7 @@ Design system and clickable prototype: <https://claude.ai/artifact/JvmtdGbPgVHPd
 | `prototype/lighthouse.html` | The whole UI: five home layouts, menu, agents, capture, day views, and the design-system page around them. It runs on demo data in a browser and on live data inside the app. |
 | `prototype/build-screen.sh` | Wraps `lighthouse.html` into `screen.html`, a full document. `kiosk` (default) shows only the screen; any other argument shows the design page. |
 | `kiosk/Lighthouse.swift` | Tiny macOS app. Borderless window pinned to the display named "Wokyis", menu-bar icon, ⌃⌥Space capture, live agents, calendar, Grok Bot. |
-| `kiosk/build.sh` | Builds `kiosk/build/Lighthouse.app` (needs the Xcode Command Line Tools). |
+| `kiosk/build.sh` | Builds `kiosk/build/Lighthouse.app` (needs the Xcode Command Line Tools). The icon comes from `kiosk/AppIcon.png`. |
 | `kiosk/install-login-item.sh` | Starts Lighthouse at login (`uninstall` to undo). |
 | `hooks/lighthouse-hook.sh` | Claude Code hook. Appends one JSON line per event to `~/.lighthouse/events.ndjson`. |
 | `hooks/lighthouse-ask.sh`, `hooks/install-ask-hooks.sh` | Answering agents from the screen (see below). |
@@ -31,6 +31,8 @@ kiosk/build.sh
 open kiosk/build/Lighthouse.app
 kiosk/install-login-item.sh   # optional: start at login
 ```
+
+To get the desktop back on the small screen, use Menu → Close. The screen stays hidden until you click the Lighthouse icon again, so drag `kiosk/build/Lighthouse.app` into the Dock once and it's always one click away (opening it from Finder or Spotlight works too). The menu-bar icon also has Hide Screen / Show Screen, and ⌃⌥Space brings it back straight into Capture.
 
 Then add the hook to `~/.claude/settings.json` on `SessionStart`, `UserPromptSubmit`, `PostToolUse`, `Notification`, `Stop` and `SessionEnd`:
 
