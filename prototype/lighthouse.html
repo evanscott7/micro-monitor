@@ -23,8 +23,8 @@
   /* greens */
   --green-1: #0F5E45;
   --green-2: #0A3F31;
-  /* terracotta → oxblood ramp (menu rows 01–06) */
-  --r1: #C47D63; --r2: #B5634F; --r3: #9E4A41; --r4: #7D302F; --r5: #4D1C23; --r6: #251621;
+  /* terracotta → oxblood ramp (menu rows 01–07) */
+  --r1: #C47D63; --r2: #B5634F; --r3: #9E4A41; --r4: #7D302F; --r4b: #652629; --r5: #4D1C23; --r6: #251621;
   --terra: #D27757; --terra-2: #C1644B; --terra-ink: #22100F;
   /* signals */
   --eve: #7D77BC;         /* evening portion of the day arc */
@@ -116,13 +116,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #menu { padding: 14px 24px 0; }
 .handle { display: block; margin: 0 auto 10px; width: 240px; height: 36px; border: 0; background: none; position: relative; }
 .handle::after { content: ""; position: absolute; left: 80px; right: 80px; top: 14px; height: 6px; border-radius: 3px; background: var(--text-2); }
-.mrow { position: relative; display: flex; align-items: center; gap: 26px; width: 100%; height: 104px; margin-bottom: 4px; padding: 0 34px 0 30px; border: 0; border-radius: 16px; text-align: left; color: var(--text); }
+.mrow { position: relative; display: flex; align-items: center; gap: 26px; width: 100%; height: 90px; margin-bottom: 4px; padding: 0 34px 0 30px; border: 0; border-radius: 16px; text-align: left; color: var(--text); }
 .mrow svg { flex: none; width: 40px; height: 40px; }
 .mrow .num { font-family: var(--f-display); font-weight: 800; font-size: 28px; opacity: .45; width: 44px; }
 .mrow .tt { font-size: 34px; line-height: .95; display: block; }
 .mrow .sub { font-size: 25px; opacity: .78; margin-top: 3px; line-height: 1.05; display: block; }
 .mrow .chev { margin-left: auto; font-size: 38px; opacity: .6; font-family: var(--f-body); }
-.mrow .badge { position: absolute; left: 58px; top: 26px; width: 12px; height: 12px; border-radius: 50%; }
+.mrow .badge { position: absolute; left: 58px; top: 19px; width: 12px; height: 12px; border-radius: 50%; }
 .mrow:hover { filter: brightness(1.08); }
 
 /* AGENTS VIEW */
@@ -409,10 +409,10 @@ body.kiosk .proto-shell .stage-wrap { position: fixed; inset: 0; aspect-ratio: a
       <div style="background:linear-gradient(165deg,var(--terra),var(--terra-2));color:var(--terra-ink)"><b>Ink on terracotta</b><span>#22100F on #D27757 · 5.7 : 1</span></div>
       <div style="background:var(--event)"><b>Text on event</b><span>#F3F1FB on #2B2645 · 13 : 1</span></div>
     </div>
-    <div class="subhead">Menu ramp · terracotta to oxblood (rows 01–06)</div>
+    <div class="subhead">Menu ramp · terracotta to oxblood (rows 01–07)</div>
     <div class="ramp">
       <div style="background:var(--r1)"><span>01</span>#C47D63</div><div style="background:var(--r2)"><span>02</span>#B5634F</div><div style="background:var(--r3)"><span>03</span>#9E4A41</div>
-      <div style="background:var(--r4)"><span>04</span>#7D302F</div><div style="background:var(--r5)"><span>05</span>#4D1C23</div><div style="background:var(--r6)"><span>06</span>#251621</div>
+      <div style="background:var(--r4)"><span>04</span>#7D302F</div><div style="background:var(--r4b)"><span>05</span>#652629</div><div style="background:var(--r5)"><span>06</span>#4D1C23</div><div style="background:var(--r6)"><span>07</span>#251621</div>
     </div>
   </section>
 
@@ -575,7 +575,7 @@ body.kiosk .proto-shell .stage-wrap { position: fixed; inset: 0; aspect-ratio: a
   const STATE_TXT = { idle: 'Idle', working: 'Working', done: 'Finished', needs: 'Needs you' };
 
   /* ── calendar ── */
-  // Work hours: weekdays 9–5, or any time "Home" is switched off (you're at work).
+  // Work hours: weekdays 9–5, or any time Work mode is on (Menu → Work).
   const WORK = { days: [1, 2, 3, 4, 5], start: 9 * 60, end: 17 * 60 };
   function isWorkHours(S) {
     if (S.hours !== undefined) return S.hours;
@@ -850,16 +850,17 @@ body.kiosk .proto-shell .stage-wrap { position: fixed; inset: 0; aspect-ratio: a
     const m = dayModel(S), w = S.agents.filter(a => a.state === 'needs').length, ns = nightStart(m);
     const quietSub = S.quiet === 'auto' ? `Auto · ${fmt(ns)} PM to sunrise${quietOn() ? ' · on now' : ''}` : S.quiet === 'on' ? 'On · click to switch off' : 'Off · click for auto';
     return [
-      { k: 'home', t: 'Home', s: S.work ? 'Off · at work, agents wait until later' : 'On · everything shows', badge: S.work ? null : 'var(--ok)' },
+      { k: 'home', t: 'Home', s: 'Back to the home screen' },
       { k: 'agents', t: 'Agents', s: agentSummary(S), badge: w ? 'var(--terra)' : null },
       { k: 'capture', t: 'Capture', s: 'Send a thought to the inbox' },
+      { k: 'work', t: 'Work', s: S.work ? 'On · agents wait until later' : 'Off · everything shows', badge: S.work ? 'var(--ok)' : null },
       { k: 'quiet', t: 'Quiet', s: quietSub, badge: quietOn() ? 'var(--ok)' : null },
       { k: 'layout', t: 'Layout', s: `${VARIANTS.find(v => v.id === variant).name} · 5 to choose from` },
-      { k: 'close', t: 'Close', s: 'Back to the home screen' },
+      { k: 'close', t: 'Close', s: 'Hide the screen · the app icon brings it back' },
     ];
   }
   function enterMenu() {
-    const bgs = ['var(--r1)', 'var(--r2)', 'var(--r3)', 'var(--r4)', 'var(--r5)', 'var(--r6)'];
+    const bgs = ['var(--r1)', 'var(--r2)', 'var(--r3)', 'var(--r4)', 'var(--r4b)', 'var(--r5)', 'var(--r6)'];
     $('#menuRows').innerHTML = menuItems().map((it, i) => `<button class="mrow" data-menu="${it.k}" style="background:${bgs[i]}">${MICON[it.k]}${it.badge ? `<i class="badge" style="background:${it.badge}"></i>` : ''}<span class="num">0${i + 1}</span><span><span class="tt lbl">${it.t}</span><span class="sub sent">${esc(it.s)}</span></span><span class="chev">›</span></button>`).join('');
     const rows = $$('#menuRows .mrow');
     rows.forEach((r, i) => setTimeout(() => scramble(r.querySelector('.tt'), r.querySelector('.tt').textContent, 220), D(i * 55)));
@@ -969,8 +970,13 @@ body.kiosk .proto-shell .stage-wrap { position: fixed; inset: 0; aspect-ratio: a
     }
     if (t.dataset.menu) {
       const k = t.dataset.menu;
-      if (k === 'close') return go('home');
-      if (k === 'home') { S.work = !S.work; syncAll(); return go('home'); }
+      if (k === 'home') return go('home');
+      if (k === 'close') { // the app hides its window so the desktop shows; the browser prototype just goes home
+        const native = window.webkit?.messageHandlers?.hide;
+        if (!native) { toast('In the app, Close hides the screen'); return go('home'); }
+        return go('home').then(() => { try { native.postMessage('close'); } catch {} });
+      }
+      if (k === 'work') { S.work = !S.work; syncAll(); return go('home'); }
       if (k === 'quiet') { // cycles in place so you can see the state change
         S.quiet = { auto: 'on', on: 'off', off: 'auto' }[S.quiet]; renderHome(false); renderSim();
         const it = menuItems().find(x => x.k === 'quiet'); scramble(t.querySelector('.sub'), it.s, 260);

@@ -313,6 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         config.userContentController.add(self, name: "calendar")
         config.userContentController.add(self, name: "answer")
         config.userContentController.add(self, name: "focus")
+        config.userContentController.add(self, name: "hide")
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.setValue(false, forKey: "drawsBackground")
@@ -364,14 +365,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         webView.evaluateJavaScript("window.lighthouseSetAgents && window.lighthouseSetAgents(\(json))")
     }
 
-    /// Put the window on the Wokyis screen, or hide it while that screen is missing.
+    /// True after Menu → Close: the window stays hidden so the desktop on the small screen shows,
+    /// until you open the app again (app icon, Dock, Spotlight), use the menu-bar item, or press ⌃⌥Space.
+    var closedByUser = false
+
+    /// Put the window on the Wokyis screen, or hide it while that screen is missing or you closed it.
     @objc func pin() {
+        writeMode()
+        if closedByUser { window.orderOut(nil); return }
         guard let screen = NSScreen.screens.first(where: { $0.localizedName.contains(targetScreenName) }) else {
             window.orderOut(nil); return
         }
         window.setFrame(screen.frame, display: true)
         window.orderFrontRegardless()
-        writeMode()
+    }
+
+    @objc func hideScreen() {
+        closedByUser = true
+        window.orderOut(nil)
+        NSApp.hide(nil)   // hand focus back to whatever you were doing
+        showItem?.title = "Show Screen"
+    }
+
+    @objc func showScreen() {
+        closedByUser = false
+        showItem?.title = "Hide Screen"
+        pin()
+    }
+
+    @objc func toggleScreen() { closedByUser ? showScreen() : hideScreen() }
+
+    /// Opening Lighthouse again while it runs (double-click, Dock, Spotlight, `open -a Lighthouse`) brings the screen back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showScreen()
+        return false
     }
 
     // MARK: answering on the screen
@@ -382,6 +409,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         set { UserDefaults.standard.set(newValue, forKey: "answerAlways"); writeMode(); alwaysItem?.state = newValue ? .on : .off }
     }
     var alwaysItem: NSMenuItem?
+    var showItem: NSMenuItem?
 
     /// Tell hooks/lighthouse-ask.sh whether permission prompts and questions should wait for this screen.
     /// They do when the big monitor is switched away (only the Wokyis is left) or when you chose "always".
@@ -407,6 +435,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = NSImage(systemSymbolName: "light.beacon.max", accessibilityDescription: "Lighthouse")
         let menu = NSMenu()
+        showItem = menu.addItem(withTitle: "Hide Screen", action: #selector(toggleScreen), keyEquivalent: "")
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Open Capture  ⌃⌥Space", action: #selector(openCapture), keyEquivalent: "")
         menu.addItem(withTitle: "Reload Screen", action: #selector(reload), keyEquivalent: "r")
         menu.addItem(withTitle: "Show Inbox in Finder", action: #selector(revealInbox), keyEquivalent: "")
@@ -422,6 +452,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     @objc func reload() { webView.reloadFromOrigin() }
 
     @objc func openCapture() {
+        if closedByUser { showScreen() }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(webView)
@@ -450,6 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
         if message.name == "answer", let body = message.body as? [String: Any] { store.answer(body); return }
         if message.name == "focus" { takeKeyboard(); return }
+        if message.name == "hide" { hideScreen(); return }
         if message.name == "agent", let body = message.body as? [String: Any], let sid = body["id"] as? String {
             // "open": bring Claude forward so you can answer it; "ack": you've seen a finished agent.
             if body["action"] as? String == "open",
